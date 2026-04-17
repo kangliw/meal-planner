@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meal Plan</title>
+<style>
+  :root {
+    --bg: #fafaf9;
+    --fg: #1c1917;
+    --accent: #d97706;
+    --accent-light: #fef3c7;
+    --accent-dark: #b45309;
+    --border: #e7e5e4;
+    --card-bg: #ffffff;
+    --muted: #78716c;
+    --protein: #dc2626;
+    --protein-bg: #fee2e2;
+    --veg: #15803d;
+    --veg-bg: #dcfce7;
+    --carb: #b45309;
+    --carb-bg: #fef3c7;
+    --warn: #b45309;
+    --warn-bg: #fef3c7;
+    --good: #15803d;
+    --good-bg: #dcfce7;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--fg);
+    line-height: 1.7;
+    padding: 2rem;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+  a { color: var(--accent); }
+  a:hover { color: var(--accent-dark); }
+  header { margin-bottom: 2rem; }
+  h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    letter-spacing: -0.03em;
+  }
+  h1 span { color: var(--accent); }
+  .subtitle {
+    color: var(--muted);
+    font-size: 1rem;
+    margin-bottom: 0.5rem;
+  }
+  h2 {
+    font-size: 1.35rem;
+    font-weight: 600;
+    margin-top: 2.5rem;
+    margin-bottom: 1rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 2px solid var(--accent);
+    letter-spacing: -0.02em;
+  }
+  h3 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin-top: 1.2rem;
+    margin-bottom: 0.5rem;
+  }
+  h4 {
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-top: 1rem;
+    margin-bottom: 0.3rem;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  p { margin-bottom: 0.8rem; }
+  ul, ol { margin-bottom: 0.8rem; padding-left: 1.5rem; }
+  li { margin-bottom: 0.3rem; }
+
+  .selection-bar {
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    padding: 0.8rem 0;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 1.2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 10;
+    font-size: 0.9rem;
+  }
+  .selection-count { font-weight: 600; }
+  .selection-count strong { color: var(--accent); }
+  .btn {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    color: var(--fg);
+    padding: 0.4rem 0.9rem;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .hint {
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin-bottom: 1rem;
+  }
+
+  .recipe-library {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+  .recipe-card {
+    background: var(--card-bg);
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem 1.2rem;
+    cursor: pointer;
+    transition: all 0.15s;
+    position: relative;
+  }
+  .recipe-card:hover:not(.disabled) {
+    border-color: var(--accent);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+  }
+  .recipe-card.selected {
+    border-color: var(--accent);
+    background: var(--accent-light);
+  }
+  .recipe-card.selected::before {
+    content: "\2713";
+    position: absolute;
+    top: 0.7rem;
+    right: 0.9rem;
+    background: var(--accent);
+    color: white;
+    width: 1.4rem;
+    height: 1.4rem;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.85rem;
+  }
+  .recipe-card.disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .recipe-card-title {
+    font-weight: 600;
+    font-size: 1rem;
+    margin-bottom: 0.25rem;
+    padding-right: 1.8rem;
+  }
+  .recipe-card-meta {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-bottom: 0.6rem;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin-bottom: 0.6rem;
+  }
+  .chip {
+    font-size: 0.72rem;
+    padding: 0.15em 0.55em;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+  .chip.protein { background: var(--protein-bg); color: var(--protein); }
+  .chip.veg { background: var(--veg-bg); color: var(--veg); }
+  .chip.carb { background: var(--carb-bg); color: var(--carb); }
+  .flags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    font-size: 0.72rem;
+  }
+  .flag {
+    padding: 0.15em 0.55em;
+    border-radius: 4px;
+    font-weight: 500;
+  }
+  .flag.good { background: var(--good-bg); color: var(--good); }
+  .flag.warn { background: var(--warn-bg); color: var(--warn); }
+
+  .week-meta {
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin-bottom: 0.8rem;
+  }
+  .week-meta strong { color: var(--fg); }
+  .meal-grid {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 1rem;
+    font-size: 0.88rem;
+  }
+  .meal-grid th, .meal-grid td {
+    text-align: left;
+    padding: 0.7rem 0.8rem;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .meal-grid th {
+    font-weight: 600;
+    background: #f5f5f4;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+  }
+  .meal-grid td:first-child {
+    font-weight: 600;
+    white-space: nowrap;
+    width: 7rem;
+  }
+  .meal-name { font-weight: 500; margin-bottom: 0.25rem; }
+  .meal-tag {
+    display: inline-block;
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 0.1em 0.5em;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .meal-tag.cook { background: var(--accent-light); color: var(--accent); }
+  .meal-tag.leftover { background: #f5f5f4; color: var(--muted); }
+
+  .recipe-detail {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.2rem 1.4rem;
+    margin-bottom: 1rem;
+  }
+  .recipe-detail-title {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin-bottom: 0.3rem;
+  }
+  .recipe-detail-meta {
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-bottom: 0.8rem;
+  }
+  .recipe-detail-notes {
+    background: var(--accent-light);
+    border-left: 3px solid var(--accent);
+    padding: 0.6rem 0.9rem;
+    border-radius: 4px;
+    margin-top: 0.8rem;
+    font-size: 0.88rem;
+  }
+  .recipe-detail-source {
+    font-size: 0.82rem;
+    margin-top: 0.8rem;
+  }
+
+  .shopping-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.2rem;
+    margin-bottom: 1rem;
+  }
+  .shopping-col {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem 1.3rem;
+  }
+  .shopping-col h3 {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .shopping-col-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 0.4rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 0.6rem;
+    gap: 0.5rem;
+  }
+  .btn-copy {
+    font-size: 0.72rem;
+    padding: 0.25em 0.7em;
+    background: var(--accent-light);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-weight: 500;
+    white-space: nowrap;
+    border-radius: 6px;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-copy:hover:not(:disabled) {
+    background: var(--accent);
+    color: white;
+  }
+  .btn-copy.copied {
+    background: var(--good);
+    color: white;
+    border-color: var(--good);
+  }
+  ul.shopping {
+    list-style: none;
+    padding-left: 0;
+    font-size: 0.88rem;
+    margin-bottom: 0;
+  }
+  ul.shopping li {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.35rem 0;
+    border-bottom: 1px solid #f5f5f4;
+  }
+  ul.shopping li:last-child { border-bottom: none; }
+  ul.shopping .item { flex: 1; }
+  ul.shopping .for {
+    font-size: 0.72rem;
+    color: var(--muted);
+    background: #f5f5f4;
+    padding: 0.1em 0.45em;
+    border-radius: 4px;
+    white-space: nowrap;
+    align-self: flex-start;
+  }
+
+  .empty-state {
+    text-align: center;
+    color: var(--muted);
+    padding: 1rem;
+    font-size: 0.9rem;
+  }
+
+  footer {
+    margin-top: 3rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border);
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.82rem;
+  }
+
+  @media (max-width: 640px) {
+    body { padding: 1rem; }
+    h1 { font-size: 1.6rem; }
+    .recipe-library { grid-template-columns: 1fr; }
+    .shopping-grid { grid-template-columns: 1fr; }
+    .meal-grid { font-size: 0.82rem; }
+    .meal-grid th, .meal-grid td { padding: 0.5rem 0.5rem; }
+    .meal-grid td:first-child { width: auto; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Meal <span>Plan</span></h1>
+  <p class="subtitle">Cook 2 recipes per week, eat leftovers the rest. Protein + veg + carb every meal &middot; all cuisines except Indian &middot; shop Sat @ Walmart (06226) + Tue @ Big Y.</p>
+</header>
+
+<main>
+
+<div class="selection-bar">
+  <div class="selection-count">Selected: <strong id="count">0</strong> / 2</div>
+  <button class="btn" id="clear-btn" disabled>Clear selection</button>
+</div>
+
+<section>
+  <h2>Recipe Library</h2>
+  <p class="hint">Click 2 recipes to build this week's plan. First pick cooks Sunday, second cooks Wednesday.</p>
+  <div class="recipe-library" id="library"></div>
+</section>
+
+<section id="plan-section" hidden>
+  <h2>This Week's Plan</h2>
+  <p class="week-meta">
+    Week of <strong id="week-dates"></strong> &middot;
+    <strong>Cook:</strong> Sun + Wed &middot;
+    <strong>Shop:</strong> Sat @ Walmart, Tue @ Big Y
+  </p>
+  <table class="meal-grid">
+    <thead>
+      <tr><th>Day</th><th>Lunch</th><th>Dinner</th></tr>
+    </thead>
+    <tbody id="meal-grid-body"></tbody>
+  </table>
+</section>
+
+<section id="recipes-section" hidden>
+  <h2>Selected Recipes</h2>
+  <div id="recipes-detail"></div>
+</section>
+
+<section id="shopping-section" hidden>
+  <h2>Shopping List</h2>
+  <p class="hint">Default plan: big Saturday run at Walmart 06226. Any fresh produce you'd rather grab closer to the Wed cook day goes on the Tue Big Y list. Quantities scaled for 7 meal-prep portions.</p>
+  <div class="shopping-grid" id="shopping-grid"></div>
+</section>
+
+</main>
+
+<footer>
+  Meal Plan &middot; <a href="recipes.md">Recipe database</a> &middot; <a href="generate-prompt.md">Import prompt</a>
+</footer>
+
+<script>
+const RECIPES = [
+  {
+    id: 'bolognese',
+    name: 'Easy Bolognese',
+    cuisine: 'Italian',
+    protein: 'Ground beef + pork',
+    carb: 'Pappardelle',
+    veg: 'Carrot, celery, onion',
+    cookTime: 45,
+    yieldOriginal: 6,
+    scaleFactor: 1.17,
+    source: 'https://themodernproper.com/easy-bolognese',
+    flags: [
+      { type: 'good', text: 'Complete meal (has veg)' },
+      { type: 'good', text: 'Reheats beautifully' }
+    ],
+    ingredients: [
+      '2 tbsp extra-virgin olive oil',
+      '1 medium carrot, grated',
+      '3 ribs celery, minced',
+      '1 medium yellow onion, finely minced',
+      '1 lb 80/20 ground beef',
+      '1 lb ground pork',
+      '1 (24 oz) jar store-bought marinara',
+      '1 tsp kosher salt',
+      '1/2 tsp freshly cracked black pepper',
+      '1/2 cup heavy cream',
+      '1 lb wide noodles (pappardelle or tagliatelle)',
+      'Freshly grated parmesan, for serving'
+    ],
+    steps: [
+      'Heat olive oil in a large saucepan over medium heat. Once glistening, add carrots, celery, and onion. Cook, stirring, until just tender, about 4 minutes. Add ground beef and ground pork; cook, breaking up the meat, until browned, about 8 minutes.',
+      'Stir in marinara, salt, and pepper. Simmer, stirring occasionally, about 30 minutes, until the sauce thickens. Stir in heavy cream and remove from heat.',
+      'Serve over cooked pasta and sprinkle with parmesan.'
+    ],
+    notes: 'Cook sauce once, store sauce + pasta SEPARATELY, combine + reheat per-meal. Scale 1.17× for 7 portions (~1.17 lb beef, 1.17 lb pork).',
+    shopping: [
+      { item: 'Ground beef 80/20, ~1.2 lb', store: 'walmart' },
+      { item: 'Ground pork, ~1.2 lb', store: 'walmart' },
+      { item: 'Wide noodles (pappardelle), ~1.2 lb', store: 'walmart' },
+      { item: 'Store-bought marinara, 24 oz jar', store: 'walmart' },
+      { item: 'Heavy cream, 1 pint', store: 'walmart' },
+      { item: 'Parmesan wedge, ~4 oz', store: 'walmart' },
+      { item: 'Yellow onion, 1 large', store: 'walmart' },
+      { item: 'Carrots, 2 (for grating)', store: 'bigy' },
+      { item: 'Celery, 1 small bunch', store: 'bigy' },
+      { item: 'Olive oil (if out)', store: 'walmart' }
+    ]
+  },
+  {
+    id: 'chipotle-steak',
+    name: 'Copycat Chipotle Steak',
+    cuisine: 'Mexican',
+    protein: 'Sirloin steak',
+    carb: 'Add rice (not in recipe)',
+    veg: 'Add fajita peppers (not in recipe)',
+    cookTime: 28,
+    yieldOriginal: 3,
+    scaleFactor: 2.33,
+    source: 'https://whisperofyum.com/post/copycat-chipotle-steak-recipe/',
+    flags: [
+      { type: 'warn', text: 'Component only — needs rice + veg' },
+      { type: 'warn', text: '5 hr marinade — start Sat' }
+    ],
+    ingredients: [
+      '1.5 lb grass-fed sirloin steak, preferably two large pieces',
+      '1/3 medium yellow onion',
+      '5 cloves garlic',
+      '2 tbsp avocado oil',
+      '2 tbsp + 2 tsp adobo sauce from canned chipotle peppers',
+      '1 tbsp ancho chili pepper',
+      '2¼ tsp kosher salt (Diamond Crystal), plus more for finishing',
+      '1½ tsp ground cumin',
+      '1½ tsp dried oregano',
+      '1/2 tsp black pepper, coarsely ground'
+    ],
+    steps: [
+      'Make the marinade. Blend all marinade ingredients until smooth. Place steak in a resealable bag or bowl, pour marinade over, and mix to coat. Marinate overnight or at least 5 hours. One hour before grilling, remove from fridge to come to room temperature.',
+      'Grill steak. Preheat outdoor grill or grill pan on high heat. Brush with oil and add steak once surface is hot.',
+      'Rest, chop, and serve. Once cooked to desired doneness, place on a platter, finish with kosher salt, cover with foil. Rest 5 minutes, then slice and chop against the grain into small cubed pieces. Serve with tortillas, rice, or salad bowls.'
+    ],
+    notes: 'Pair with cilantro-lime rice (jasmine rice + lime + cilantro) + fajita peppers/onions for a full burrito bowl. Start marinade Saturday for Sunday cook.',
+    shopping: [
+      { item: 'Sirloin steak, ~3.5 lb', store: 'walmart' },
+      { item: 'Yellow onion, 2', store: 'walmart' },
+      { item: 'Garlic, 1 head', store: 'walmart' },
+      { item: 'Avocado oil, small bottle', store: 'walmart' },
+      { item: 'Canned chipotle peppers in adobo, 7 oz', store: 'walmart' },
+      { item: 'Ancho chili powder', store: 'bigy' },
+      { item: 'Ground cumin (if out)', store: 'walmart' },
+      { item: 'Dried oregano (if out)', store: 'walmart' },
+      { item: 'Jasmine rice, 2 lb bag (for bowls)', store: 'walmart' },
+      { item: 'Bell peppers, 3 (for fajita veg)', store: 'bigy' },
+      { item: 'Red onion, 1 (for fajita veg)', store: 'walmart' },
+      { item: 'Limes, 2 (for rice)', store: 'walmart' },
+      { item: 'Cilantro, 1 bunch', store: 'bigy' }
+    ]
+  },
+  {
+    id: 'carbonara',
+    name: 'Classic Bacon Carbonara Pasta',
+    cuisine: 'Italian',
+    protein: 'Bacon + eggs + parmesan',
+    carb: 'Spaghetti',
+    veg: 'Add peas or side salad',
+    cookTime: 25,
+    yieldOriginal: 4,
+    scaleFactor: 1.75,
+    source: 'https://betterhomebase.com/bacon-carbonara-pasta',
+    flags: [
+      { type: 'warn', text: 'Reheats poorly (egg sauce)' },
+      { type: 'warn', text: 'No veg in recipe' }
+    ],
+    ingredients: [
+      '12 oz spaghetti (or pasta of choice)',
+      '6 slices thick-cut bacon, chopped',
+      '3 large eggs, room temperature',
+      '1 cup freshly grated parmesan cheese',
+      '2 cloves garlic, minced (optional)',
+      '1 tsp freshly cracked black pepper',
+      'Salt to taste',
+      '1 cup reserved pasta water'
+    ],
+    steps: [
+      'Bring a large pot of salted water to a boil. Add spaghetti and cook until al dente per package. Reserve 1 cup pasta water, then drain.',
+      'Heat a large skillet over medium heat. Cook chopped bacon until crispy. Remove to a paper-towel-lined plate. Leave ~2 tbsp rendered fat in the skillet. If using garlic, sauté 30 sec until fragrant. Remove from heat.',
+      'In a mixing bowl, whisk eggs, parmesan, and black pepper. Set aside.',
+      'Add drained pasta to the skillet with bacon fat. Toss to coat.',
+      'Turn off heat. Quickly pour egg mixture over pasta. Stir vigorously to create a creamy sauce. Add reserved pasta water, a little at a time, to reach desired consistency.',
+      'Stir bacon back in. Serve immediately, garnished with extra parmesan and black pepper.'
+    ],
+    notes: 'Batch-cooking is tricky (eggs scramble when reheated). Best approach: store pasta + bacon separately, whisk fresh egg/parm per meal and toss with reheated pasta. +4 min per meal. Add 1.5 cups frozen peas at step 4 for veg.',
+    shopping: [
+      { item: 'Spaghetti, ~21 oz', store: 'walmart' },
+      { item: 'Thick-cut bacon, ~1 lb', store: 'walmart' },
+      { item: 'Eggs, 1 dozen (need 5 fresh)', store: 'walmart' },
+      { item: 'Parmesan wedge, ~6 oz', store: 'walmart' },
+      { item: 'Garlic, 1 head', store: 'walmart' },
+      { item: 'Frozen peas, 1 bag', store: 'walmart' },
+      { item: 'Black pepper (if out)', store: 'walmart' }
+    ]
+  },
+  {
+    id: 'garlic-butter-steak',
+    name: 'Garlic Butter Steak Bites and Potatoes',
+    cuisine: 'American',
+    protein: 'Sirloin steak',
+    carb: 'Yukon Gold potatoes',
+    veg: 'Add broccoli or side salad',
+    cookTime: 20,
+    yieldOriginal: 4,
+    scaleFactor: 1.75,
+    source: 'https://www.thecookierookie.com/garlic-butter-steak-and-potatoes/',
+    flags: [
+      { type: 'good', text: 'Fast (20 min)' },
+      { type: 'warn', text: 'No veg — add a side' }
+    ],
+    ingredients: [
+      '1 tbsp olive oil',
+      '4 tbsp unsalted butter, divided (½ stick)',
+      '1 lb Yukon Gold potatoes, diced into ½-inch cubes',
+      '4 cloves garlic, minced',
+      '1 tsp dried rosemary',
+      '1 tsp dried oregano',
+      '½ tsp kosher salt',
+      '½ tsp ground pepper',
+      '1½ lb sirloin steak, cut into 1-inch cubes',
+      'Freshly chopped parsley (optional, for garnish)'
+    ],
+    steps: [
+      'Heat a cast iron skillet over medium-high heat. Add olive oil and 2 tbsp butter. Let butter melt completely.',
+      'Add potatoes, garlic, rosemary, oregano, salt, and pepper. Cook 4 minutes without disturbing. Stir and cook another 3–4 minutes until fork-tender. Remove potatoes to a bowl.',
+      'Return skillet to stove, increase to high heat. Add remaining 2 tbsp butter; stir to melt. Add steak cubes in a single layer and cook 1 minute. Flip/stir another 1–2 minutes until desired doneness. Remove from heat.',
+      'Add potatoes back to skillet and toss. Adjust salt/pepper.',
+      'Top with fresh parsley (optional). Serve.'
+    ],
+    notes: 'Reheat best in a skillet (2 min, med heat) — microwave works but potatoes get mushy. Add steamed broccoli for veg. Scale 1.75× for 7 portions.',
+    shopping: [
+      { item: 'Sirloin steak, ~2.6 lb', store: 'walmart' },
+      { item: 'Yukon Gold potatoes, ~1.75 lb', store: 'walmart' },
+      { item: 'Unsalted butter, 1 stick', store: 'walmart' },
+      { item: 'Garlic, 1 head', store: 'walmart' },
+      { item: 'Dried rosemary (if out)', store: 'walmart' },
+      { item: 'Dried oregano (if out)', store: 'walmart' },
+      { item: 'Fresh parsley, 1 bunch (optional)', store: 'bigy' },
+      { item: 'Olive oil (if out)', store: 'walmart' },
+      { item: 'Broccoli, 2 heads (for side)', store: 'bigy' }
+    ]
+  }
+];
+
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const SLOTS = [
+  { day: 0, meal: 'Lunch', tag: 'cook', recipeIdx: 0, label: 'Cook day' },
+  { day: 0, meal: 'Dinner', tag: 'leftover', recipeIdx: 0, label: 'Leftover' },
+  { day: 1, meal: 'Lunch', tag: 'leftover', recipeIdx: 0, label: 'Leftover' },
+  { day: 1, meal: 'Dinner', tag: 'leftover', recipeIdx: 0, label: 'Leftover' },
+  { day: 2, meal: 'Lunch', tag: 'leftover', recipeIdx: 0, label: 'Leftover' },
+  { day: 2, meal: 'Dinner', tag: 'leftover', recipeIdx: 0, label: 'Leftover' },
+  { day: 3, meal: 'Lunch', tag: 'leftover', recipeIdx: 0, label: 'Leftover (last)' },
+  { day: 3, meal: 'Dinner', tag: 'cook', recipeIdx: 1, label: 'Cook day' },
+  { day: 4, meal: 'Lunch', tag: 'leftover', recipeIdx: 1, label: 'Leftover' },
+  { day: 4, meal: 'Dinner', tag: 'leftover', recipeIdx: 1, label: 'Leftover' },
+  { day: 5, meal: 'Lunch', tag: 'leftover', recipeIdx: 1, label: 'Leftover' },
+  { day: 5, meal: 'Dinner', tag: 'leftover', recipeIdx: 1, label: 'Leftover' },
+  { day: 6, meal: 'Lunch', tag: 'leftover', recipeIdx: 1, label: 'Leftover' },
+  { day: 6, meal: 'Dinner', tag: 'leftover', recipeIdx: 1, label: 'Leftover (last)' }
+];
+
+let selected = [];
+
+function getUpcomingWeek() {
+  const today = new Date();
+  const dayOfWeek = today.getDay();
+  const daysUntilSunday = (7 - dayOfWeek) % 7 || 7;
+  const sunday = new Date(today);
+  sunday.setDate(today.getDate() + daysUntilSunday);
+  const saturday = new Date(sunday);
+  saturday.setDate(sunday.getDate() + 6);
+  const fmt = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const fmtLong = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  const dates = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(sunday);
+    d.setDate(sunday.getDate() + i);
+    dates.push(fmt(d));
+  }
+  return {
+    range: `${fmt(sunday)} – ${fmtLong(saturday)}`,
+    dates
+  };
+}
+
+function renderLibrary() {
+  const lib = document.getElementById('library');
+  lib.innerHTML = '';
+  RECIPES.forEach(r => {
+    const isSelected = selected.includes(r.id);
+    const isDisabled = !isSelected && selected.length >= 2;
+    const card = document.createElement('div');
+    card.className = 'recipe-card' + (isSelected ? ' selected' : '') + (isDisabled ? ' disabled' : '');
+    card.innerHTML = `
+      <div class="recipe-card-title">${r.name}</div>
+      <div class="recipe-card-meta">${r.cuisine} &middot; ${r.cookTime} min &middot; yields ${r.yieldOriginal} (scale ${r.scaleFactor}× for 7)</div>
+      <div class="chips">
+        <span class="chip protein">${r.protein}</span>
+        <span class="chip carb">${r.carb}</span>
+        <span class="chip veg">${r.veg}</span>
+      </div>
+      <div class="flags">
+        ${r.flags.map(f => `<span class="flag ${f.type}">${f.text}</span>`).join('')}
+      </div>
+    `;
+    card.addEventListener('click', () => {
+      if (isDisabled) return;
+      toggleRecipe(r.id);
+    });
+    lib.appendChild(card);
+  });
+}
+
+function toggleRecipe(id) {
+  const i = selected.indexOf(id);
+  if (i >= 0) {
+    selected.splice(i, 1);
+  } else if (selected.length < 2) {
+    selected.push(id);
+  }
+  render();
+}
+
+function clearSelection() {
+  selected = [];
+  render();
+}
+
+let _shoppingLists = { walmart: [], bigy: [] };
+function copyList(which, btn) {
+  const items = _shoppingLists[which];
+  if (!items || !items.length) return;
+  const text = items.map(i => i.item).join('\n');
+  navigator.clipboard.writeText(text).then(() => {
+    const original = btn.textContent;
+    btn.textContent = 'Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => {
+      btn.textContent = original;
+      btn.classList.remove('copied');
+    }, 1500);
+  }).catch(() => {
+    btn.textContent = 'Copy failed';
+    setTimeout(() => { btn.textContent = 'Copy list'; }, 1500);
+  });
+}
+
+function mealCell(recipe, slot) {
+  return `
+    <div class="meal-name">${recipe.name}</div>
+    <span class="meal-tag ${slot.tag}">${slot.label}</span>
+  `;
+}
+
+function render() {
+  renderLibrary();
+  const count = selected.length;
+  document.getElementById('count').textContent = count;
+  document.getElementById('clear-btn').disabled = count === 0;
+
+  const planSection = document.getElementById('plan-section');
+  const recipesSection = document.getElementById('recipes-section');
+  const shoppingSection = document.getElementById('shopping-section');
+
+  if (count < 2) {
+    planSection.hidden = true;
+    recipesSection.hidden = true;
+    shoppingSection.hidden = true;
+    return;
+  }
+
+  const recipeA = RECIPES.find(r => r.id === selected[0]);
+  const recipeB = RECIPES.find(r => r.id === selected[1]);
+
+  const week = getUpcomingWeek();
+  document.getElementById('week-dates').textContent = week.range;
+
+  const tbody = document.getElementById('meal-grid-body');
+  tbody.innerHTML = '';
+  for (let day = 0; day < 7; day++) {
+    const lunchSlot = SLOTS.find(s => s.day === day && s.meal === 'Lunch');
+    const dinnerSlot = SLOTS.find(s => s.day === day && s.meal === 'Dinner');
+    const lunchRecipe = [recipeA, recipeB][lunchSlot.recipeIdx];
+    const dinnerRecipe = [recipeA, recipeB][dinnerSlot.recipeIdx];
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${DAYS[day]} ${week.dates[day]}</td>
+      <td>${mealCell(lunchRecipe, lunchSlot)}</td>
+      <td>${mealCell(dinnerRecipe, dinnerSlot)}</td>
+    `;
+    tbody.appendChild(tr);
+  }
+
+  const detail = document.getElementById('recipes-detail');
+  detail.innerHTML = '';
+  [['Recipe A (Sun cook)', recipeA], ['Recipe B (Wed cook)', recipeB]].forEach(([label, r]) => {
+    const block = document.createElement('div');
+    block.className = 'recipe-detail';
+    block.innerHTML = `
+      <div class="recipe-detail-title">${label}: ${r.name}</div>
+      <div class="recipe-detail-meta">${r.cuisine} &middot; ${r.cookTime} min &middot; yields ${r.yieldOriginal} (scale ${r.scaleFactor}× for 7 meal-prep portions)</div>
+      <h4>Ingredients (original ${r.yieldOriginal}-serving quantities)</h4>
+      <ul>${r.ingredients.map(i => `<li>${i}</li>`).join('')}</ul>
+      <h4>Steps</h4>
+      <ol>${r.steps.map(s => `<li>${s}</li>`).join('')}</ol>
+      <div class="recipe-detail-notes"><strong>Notes:</strong> ${r.notes}</div>
+      <div class="recipe-detail-source">Source: <a href="${r.source}" target="_blank" rel="noopener">${r.source}</a></div>
+    `;
+    detail.appendChild(block);
+  });
+
+  const walmartItems = [];
+  const bigyItems = [];
+  [recipeA, recipeB].forEach((r, idx) => {
+    const tag = idx === 0 ? 'A' : 'B';
+    r.shopping.forEach(s => {
+      const entry = { item: s.item, for: tag };
+      if (s.store === 'walmart') walmartItems.push(entry);
+      else bigyItems.push(entry);
+    });
+  });
+
+  _shoppingLists.walmart = walmartItems;
+  _shoppingLists.bigy = bigyItems;
+  const shoppingGrid = document.getElementById('shopping-grid');
+  shoppingGrid.innerHTML = `
+    <div class="shopping-col">
+      <div class="shopping-col-head">
+        <h3>Saturday @ Walmart (06226)</h3>
+        <button class="btn-copy" onclick="copyList('walmart', this)">Copy list</button>
+      </div>
+      <ul class="shopping">
+        ${walmartItems.map(i => `<li><span class="item">${i.item}</span><span class="for">${i.for}</span></li>`).join('')}
+      </ul>
+    </div>
+    <div class="shopping-col">
+      <div class="shopping-col-head">
+        <h3>Tuesday @ Big Y (06226)</h3>
+        ${bigyItems.length ? '<button class="btn-copy" onclick="copyList(\'bigy\', this)">Copy list</button>' : ''}
+      </div>
+      ${bigyItems.length ? `<ul class="shopping">
+        ${bigyItems.map(i => `<li><span class="item">${i.item}</span><span class="for">${i.for}</span></li>`).join('')}
+      </ul>` : '<p class="empty-state">Nothing slated for Big Y — all items should be at Walmart. Use Tue only for Sat stockouts.</p>'}
+    </div>
+  `;
+
+  planSection.hidden = false;
+  recipesSection.hidden = false;
+  shoppingSection.hidden = false;
+}
+
+document.getElementById('clear-btn').addEventListener('click', clearSelection);
+render();
+</script>
+
+</body>
+</html>
